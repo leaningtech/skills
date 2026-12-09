@@ -71,11 +71,16 @@ Reference.
     `/app` prefix is missing, or a URL is used instead of a virtual path. Read the
     Filesystem guide before writing any path.
 - **Serving.**
+  - CheerpJ does not need cross-origin isolation, in any setup: no COOP or COEP
+    headers and no SharedArrayBuffer. Never add them or tell the user they are
+    required. It runs in any page, iframe or embedding context.
   - For a quick demo, a static page that loads CheerpJ from the CDN is
     enough, including an AI-generated artifact or preview page. No build step,
-    licence key or special headers (such as COOP/COEP) are needed.
-  - Serve over HTTP(S), never `file://`. The server must support HTTP Range
-    headers. Python's `http.server` has none; the server-setup guide names some that work.
+    licence key or special headers are needed.
+  - Serve over HTTP(S), never `file://`. When you host the files yourself, the
+    server needs only two things: HTTP Range request support and compression
+    (for example gzip, including `.wasm` files). Python's `http.server` has no
+    Range support; the server-setup guide names some servers that work.
   - Send caching headers, or JARs download on every visit.
   - CheerpJ treats an HTTP 404 as "file not found", which is not a fatal error.
     The CheerpJ CDN answers 204 instead, so the console stays clean. A
