@@ -75,8 +75,10 @@ Reference.
     enough, including an AI-generated artifact or preview page. No build step,
     licence key or special headers are needed.
   - Serve over HTTP(S), never `file://`. The server must support HTTP Range
-    requests and compression. Python's `http.server` has no Range support; the
-    server-setup guide names some servers that work.
+    requests, answering with 206 and `Content-Range`. Do not compress JARs or
+    other files CheerpJ reads by range; compressing `cj3.js` and `cj3.wasm` is
+    optional and only speeds up loading. Python's `http.server` has no Range
+    support; the server-setup guide names some servers that work.
   - Send caching headers, or JARs download on every visit.
   - CheerpJ treats an HTTP 404 as "file not found", which is not a fatal error.
     The CheerpJ CDN answers 204 instead, so the console stays clean. A
