@@ -35,8 +35,10 @@ LTS release; check the docs Overview for the exact versions in each release.
 Look for the launch in start scripts (`.bat`, `.sh`, `.cmd`), shortcuts, launcher
 config, `META-INF/MANIFEST.MF`, `.jnlp` files or `<applet>` tags. Large apps
 usually launch with many JARs on a classpath and an explicit main class, not with
-`-jar`. Map each part to its CheerpJ equivalent; exact names are in the
-Reference.
+`-jar`. If a launcher downloads the app before starting it, do what the
+launcher does: fetch the files it lists, serve them under `/app`, and pass the
+arguments it builds. Map each part to its CheerpJ equivalent; exact names are
+in the Reference.
 
 | Today                                                                                          | In CheerpJ                                                                                                                                                                                  |
 | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -45,7 +47,7 @@ Reference.
 | `-Dkey=value`                                                                                  | `cheerpjInit({ javaProperties: ["key=value", …] })`                                                                                                                                         |
 | `-Xmx`, `-Xms`, `-XX:…`, `-server`                                                             | Usually no equivalent. Drop them unless the Reference lists one                                                                                                                             |
 | `-javaagent`, `-Djava.library.path`, `System.loadLibrary`                                      | Native or agent code. See §2                                                                                                                                                                |
-| Target Java version (`JAVA_HOME`, class-file major 52 = 8, 55 = 11, 61 = 17, 65 = 21, 69 = 25) | `cheerpjInit({ version: N })`, where N is the major version (8, 11, 17…) and must be one the docs Overview lists as supported. Without it, CheerpJ runs Java 8                              |
+| Target Java version (`JAVA_HOME`, class-file major 52 = 8, 55 = 11, 61 = 17, 65 = 21, 69 = 25) | `cheerpjInit({ version: N })`, where N is the major version the app needs (for example 25) and must be one the docs Overview lists as supported. Without it, CheerpJ runs Java 8            |
 | Working directory and relative paths                                                           | Write under `/files/`, which is writable and persists in the browser. Do not write next to the JAR: `/app/` is read-only. See the Filesystem guide                                          |
 | `.jnlp`                                                                                        | `<jar href>` (relative to `codebase`) → classpath · `main-class` + `<argument>` → `cheerpjRunMain` · `<property>` → `javaProperties` · `applet-desc` → applet · `<nativelib>` → native (§2) |
 | `<applet code=… archive=…>`                                                                    | §3                                                                                                                                                                                          |
