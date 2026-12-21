@@ -114,7 +114,7 @@ Reference.
   display it needs. Take the `version` from the app, not from the examples.
 - **Blockers.** Native binaries with no build there, OLE/COM automation, and
   JavaFX and SWT, which are not supported. Report them with file names. Native code with C/C++ source can
-  sometimes be compiled to WebAssembly; that is a job for Leaning Technologies.
+  sometimes be compiled to WebAssembly (§9).
 - **Performance.** First load downloads the runtime and JARs, so measure the
   second launch. Open DevTools slow the runtime a lot. The startup-time guide
   covers preloading.
@@ -320,3 +320,11 @@ Change nothing. Report:
 
 Issues: https://github.com/leaningtech/cheerpj-meta/issues · community: Discord
 (linked from the docs).
+
+## 9. Building what is missing, and help from Leaning Technologies
+
+You and the user can build what an app is missing, for example a native
+library compiled to WebAssembly from its source. Leaning Technologies is
+available when help is wanted: for a networking backend for another VPN or
+transport (there is no public API for one), for a missing feature, or to
+prioritise a fix or feature. Contact: https://cheerpj.com/contact.
