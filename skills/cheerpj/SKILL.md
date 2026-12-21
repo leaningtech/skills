@@ -1,6 +1,6 @@
 ---
 name: cheerpj
-description: Run Java in the browser with CheerpJ. Converts java command lines, JARs, applets, Java Web Start (JNLP) apps, Oracle Forms and Oracle E-Business Suite clients, and Java libraries called from JavaScript, with no local JRE, plug-in or IE mode. Use when a user wants Java to run in a modern browser, asks whether or how CheerpJ fits their app, hits a CheerpJ error, or asks which CheerpJ licence applies.
+description: Run Java in the browser with CheerpJ. Converts java command lines, JARs, applets, Java Web Start (JNLP) apps, Oracle Forms and Oracle E-Business Suite clients, Java games and OpenGL (LWJGL) desktop apps, and Java libraries called from JavaScript, with no local JRE, plug-in or IE mode. Use when a user wants Java to run in a modern browser, asks whether or how CheerpJ fits their app, hits a CheerpJ error, or asks which CheerpJ licence applies.
 ---
 
 # CheerpJ
@@ -47,7 +47,7 @@ Reference.
 | `-javaagent`, `-Djava.library.path`, `System.loadLibrary`                                      | Native or agent code. See §2                                                                                                                                                                |
 | Target Java version (`JAVA_HOME`, class-file major 52 = 8, 55 = 11, 61 = 17, 65 = 21, 69 = 25) | `cheerpjInit({ version: N })`, where N is the major version (8, 11, 17…) and must be one the docs Overview lists as supported. Without it, CheerpJ runs Java 8                              |
 | Working directory and relative paths                                                           | Write under `/files/`, which is writable and persists in the browser. Do not write next to the JAR: `/app/` is read-only. See the Filesystem guide                                          |
-| `.jnlp`                                                                                        | `<jar href>` (relative to `codebase`) → classpath · `main-class` + `<argument>` → `cheerpjRunMain` · `<property>` → `javaProperties` · `applet-desc` → applet tag · `<nativelib>` → blocker |
+| `.jnlp`                                                                                        | `<jar href>` (relative to `codebase`) → classpath · `main-class` + `<argument>` → `cheerpjRunMain` · `<property>` → `javaProperties` · `applet-desc` → applet · `<nativelib>` → native (§2) |
 | `<applet code=… archive=…>`                                                                    | §3                                                                                                                                                                                          |
 | JavaScript needs to call Java                                                                  | §4                                                                                                                                                                                          |
 | Oracle Forms (`frmservlet`, `formsweb.cfg`, `frmall.jar`) or EBS                               | §5                                                                                                                                                                                          |
@@ -105,8 +105,15 @@ Reference.
     receives the `KeyboardEvent` and returns `true` to stop the browser handling
     it. Some shortcuts, such as Ctrl+W, Ctrl+T and Ctrl+N in Chrome, can never be
     overridden.
-- **Blockers.** Pre-built native binaries (`.dll`, `.so`, `.dylib`, also inside
-  JARs), OLE/COM automation, and JavaFX and SWT, which are not supported. Report them with file names. Native code with C/C++ source can
+- **Native libraries.** Pre-built native binaries (`.dll`, `.so`, `.dylib`,
+  also inside JARs) cannot run. Before calling one a blocker, look for a
+  WebAssembly build of the same library and version in
+  https://github.com/leaningtech/cheerpj-wasm-libs (for example LWJGL 2 and 3,
+  GLFW, OpenAL and OpenGL). If it is there, follow that README: it maps each
+  library with the `libraries` init option and lists the other options and the
+  display it needs. Take the `version` from the app, not from the examples.
+- **Blockers.** Native binaries with no build there, OLE/COM automation, and
+  JavaFX and SWT, which are not supported. Report them with file names. Native code with C/C++ source can
   sometimes be compiled to WebAssembly; that is a job for Leaning Technologies.
 - **Performance.** First load downloads the runtime and JARs, so measure the
   second launch. Open DevTools slow the runtime a lot. The startup-time guide
@@ -267,7 +274,8 @@ own staff is **running**.
 
 Change nothing. Report:
 
-- **Verdict:** runs / runs with work / blocked.
+- **Verdict:** runs / runs with work / blocked. A native library with a
+  matching WebAssembly build (§2) is "runs with work", not "blocked".
 - **Findings:** item · evidence (file path) · verdict · docs page · fix. Judge
   against the current compatibility page, not memory.
 - **Path:** the next step to take.
