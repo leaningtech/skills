@@ -88,7 +88,16 @@ Reference.
     404 or a response without Range support. Then check for `file://` or a
     non-virtual path.
 - **Network.** Same-origin HTTP works. Cross-origin needs CORS on the target.
-  Raw sockets need the setup in the Networking guide; ask the user first.
+  An app that opens sockets itself, including HTTP clients that bypass
+  `java.net.URL` (such as OkHttp or `java.net.http.HttpClient`), or that talks
+  to a server in any protocol but HTTP, needs Tailscale (Networking guide). Ask
+  the user first, and say which case applies:
+  - **On the developer's own machine:** Tailscale with that machine as an exit
+    node, approved in the Tailscale admin console. The page takes the auth key
+    at run time (a field or a URL fragment) or uses the login URL callback.
+  - **Deployed for other people:** the local setup is not enough. The deployer
+    runs their own Tailscale (or Headscale) network for those users.
+  - Never put an auth key in a page that is committed or deployed.
 - **OS touch points.**
   - External commands run nothing; they can be intercepted in JS (guide).
   - Opening a file with a desktop app cannot work. Hand the user a blob instead
