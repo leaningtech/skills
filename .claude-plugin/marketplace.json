@@ -16,7 +16,7 @@
     },
     {
       "name": "browserpod",
-      "description": "BrowserPod, the microVM that runs in the browser: a Linux environment with bash, git, Node.js and Rust in a web page (Go coming soon)",
+      "description": "BrowserPod, the microVM that runs in the browser: a Linux environment with bash, git, Node.js, Rust and Go in a web page",
       "source": "./",
       "strict": false,
       "skills": ["./skills/browserpod"]
