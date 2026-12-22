@@ -1,12 +1,12 @@
 ---
 name: browserpod
-description: BrowserPod, the microVM that runs in the browser. Adds a Linux environment to a web app — bash, git, npm, Node.js 22 and Rust programs on a WebAssembly kernel, in a browser tab — that boots with no API key or account. Go is coming soon. Covers booting a pod, writing files, running programs in a terminal, networking with and without BrowserPod Edge, Portals, cross-origin isolation, native npm dependencies and the licence's attribution. Use when a user wants code, a dev server, a CLI or an AI agent to run client-side in the browser, asks whether or how BrowserPod fits, hits a BrowserPod error, or asks which BrowserPod licence or plan applies.
+description: BrowserPod, the microVM that runs in the browser. Adds a Linux environment to a web app — bash, git, npm, Node.js 22, Rust and Go programs on a WebAssembly kernel, in a browser tab — that boots with no API key or account. Covers booting a pod, writing files, running programs in a terminal, compiling Go and Rust programs for a pod, networking with and without BrowserPod Edge, Portals, cross-origin isolation, native npm dependencies and the licence's attribution. Use when a user wants code, a dev server, a CLI or an AI agent to run client-side in the browser, asks whether or how BrowserPod fits, hits a BrowserPod error, or asks which BrowserPod licence or plan applies.
 ---
 
 # BrowserPod
 
 BrowserPod is the microVM that runs in the browser: a Linux environment in a
-browser tab. Programs such as `node`, `bash`, `git` and Rust binaries are
+browser tab. Programs such as `node`, `bash`, `git` and Rust and Go binaries are
 compiled from unmodified source to WebAssembly and run as processes on a
 Linux-like kernel, client-side. A whole toolchain works in a pod:
 `npm install && npm run dev`, `git clone`, CLIs. Nothing runs on a server, and
@@ -28,20 +28,21 @@ BrowserPod's CDN. A pod boots with no API key and no account.
 - **Stop and ask the user before you:**
   - create an account or an API key, or put a key in code;
   - change server or production configuration (headers, proxies);
+  - install a toolchain on their machine (§8);
   - copy, vendor or self-host the runtime's files (§6);
   - choose or buy a plan or a licence.
 
 ## 1. What runs, and what doesn't
 
-| Runtime                                                         | Notes                                                                                       |
-| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Node.js 22 (the only version)                                   | The real Node binary; JavaScript runs on the browser's engine. npm, npx, pnpm and Yarn work |
-| Rust programs                                                   | Unmodified CLIs. A Rust toolchain can be installed in a pod (docs guide)                    |
-| bash, git, curl, ripgrep and common command-line tools          | In the base image                                                                           |
-| Python                                                          | **Preview only**: no native extension modules. Don't promise real Python apps               |
-| Go                                                              | Coming soon. Not available yet: check the docs for the current status                       |
-| Ruby, Rails, Java                                               | Not available in BrowserPod. (Java in the browser is CheerpJ, a separate product)           |
-| Prebuilt native binaries (`.node` addons, platform executables) | Don't run. Swap for Wasm builds (§5)                                                        |
+| Runtime                                                         | Notes                                                                                                         |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Node.js 22 (the only version)                                   | The real Node binary; JavaScript runs on the browser's engine. npm, npx, pnpm and Yarn work                   |
+| Rust programs                                                   | Unmodified source, compiled on the developer's machine with the BrowserPod toolchain (§8)                     |
+| Go programs (BrowserPod 5.0+)                                   | Unmodified pure Go (no cgo), with goroutines on real threads. The Go toolchain itself also runs in a pod (§8) |
+| bash, git, curl, ripgrep and common command-line tools          | In the base image                                                                                             |
+| Python                                                          | **Preview only**: no native extension modules. Don't promise real Python apps                                 |
+| Ruby, Rails, Java                                               | Not available in BrowserPod. (Java in the browser is CheerpJ, a separate product)                             |
+| Prebuilt native binaries (`.node` addons, platform executables) | Don't run. Swap for Wasm builds (§5)                                                                          |
 
 - **Browsers:** Chromium-based browsers give the best results. Firefox and
   Safari work with some limitations, and mobile devices suit lighter workloads.
@@ -236,25 +237,94 @@ Many npm packages ship platform binaries. Swap them for Wasm builds with
    `package.json`), the network (fetch or Edge) and the exact error.
 3. Check this table, then the docs page "Debugging BrowserPod":
 
-| Symptom                                                         | Likely cause                                                                                                                 |
-| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Pod never boots; `SharedArrayBuffer` missing                    | The page isn't cross-origin isolated: COOP/COEP headers missing (§2)                                                         |
-| `&&`, pipes or shell builtins fail in `pod.run`                 | `run` starts one program (like `execve`), not a shell. Run commands one by one, or write a script and run it                 |
-| `The 'terminal' argument is required`, or output disappears     | No terminal, or its element was removed. Keep the element mounted (hide it with CSS if needed)                               |
-| `Unsupported 'mode' argument`                                   | `createFile` / `openFile` take only `"binary"` or `"utf-8"`                                                                  |
-| Images, fonts or scripts from other sites stop loading          | `require-corp` blocks resources without CORP/CORS headers                                                                    |
-| `run()` asks for Chrome / `Atomics.waitAsync` missing           | Unsupported browser: use a Chromium-based browser                                                                            |
-| `npm install` fails on a fetch network                          | Not using `opinionatedFetch`, or a registry or host without CORS                                                             |
-| A request fails with a CORS error                               | Fetch network: the server sends no CORS headers. Use the user's proxy or Edge                                                |
-| No Portal URL                                                   | Fetch network (Portals need Edge), or the server listens on no port                                                          |
-| Connection refused to `localhost` in the pod                    | The server hasn't started listening yet, or listens on another port. Loopback needs no Edge                                  |
-| Outbound TCP (a database, `git@` SSH) fails                     | Fetch network: outbound TCP needs Edge. On Edge, the domain isn't on the key's allowlist                                     |
-| Edge TCP refused to an allowed host on a port other than 80/443 | The host is behind Cloudflare: Edge reaches Cloudflare's addresses only over HTTP and HTTPS on 80 and 443                    |
-| "Cannot create an edge network without an API key"              | `createEdgeNetwork` without `apiKey`                                                                                         |
-| Edge boot fails, or requests to a domain are blocked            | Key's allowed origins don't include the page, the domain isn't on the key's allowlist, or the account's allowance is used up |
-| Error that the disk is open elsewhere                           | Another tab uses the same `storageKey`                                                                                       |
-| `Cannot find module …node` / exec format error                  | A native binary: swap for a Wasm build (§5)                                                                                  |
-| Out of memory                                                   | Pod memory ceiling (~1 GB): a smaller project or build                                                                       |
+| Symptom                                                         | Likely cause                                                                                                                                |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Pod never boots; `SharedArrayBuffer` missing                    | The page isn't cross-origin isolated: COOP/COEP headers missing (§2)                                                                        |
+| `&&`, pipes or shell builtins fail in `pod.run`                 | `run` starts one program (like `execve`), not a shell. Run commands one by one, or write a script and run it                                |
+| `The 'terminal' argument is required`, or output disappears     | No terminal, or its element was removed. Keep the element mounted (hide it with CSS if needed)                                              |
+| `Unsupported 'mode' argument`                                   | `createFile` / `openFile` take only `"binary"` or `"utf-8"`                                                                                 |
+| Images, fonts or scripts from other sites stop loading          | `require-corp` blocks resources without CORP/CORS headers                                                                                   |
+| `run()` asks for Chrome / `Atomics.waitAsync` missing           | Unsupported browser: use a Chromium-based browser                                                                                           |
+| `npm install` fails on a fetch network                          | Not using `opinionatedFetch`, or a registry or host without CORS                                                                            |
+| A request fails with a CORS error                               | Fetch network: the server sends no CORS headers. Use the user's proxy or Edge                                                               |
+| No Portal URL                                                   | Fetch network (Portals need Edge), or the server listens on no port                                                                         |
+| Connection refused to `localhost` in the pod                    | The server hasn't started listening yet, or listens on another port. Loopback needs no Edge                                                 |
+| Outbound TCP (a database, `git@` SSH) fails                     | Fetch network: outbound TCP needs Edge. On Edge, the domain isn't on the key's allowlist                                                    |
+| Edge TCP refused to an allowed host on a port other than 80/443 | The host is behind Cloudflare: Edge reaches Cloudflare's addresses only over HTTP and HTTPS on 80 and 443                                   |
+| "Cannot create an edge network without an API key"              | `createEdgeNetwork` without `apiKey`                                                                                                        |
+| Edge boot fails, or requests to a domain are blocked            | Key's allowed origins don't include the page, the domain isn't on the key's allowlist, or the account's allowance is used up                |
+| Error that the disk is open elsewhere                           | Another tab uses the same `storageKey`                                                                                                      |
+| `Permission denied` running a binary you copied in              | It isn't executable: `pod.run("chmod", ["+x", path], { terminal })` first (§8)                                                              |
+| `Executable 'go' not found` (or `cargo`, `rustc`)               | The base image has no compilers. Go: build on the developer's machine, or boot with a Go image. Rust: build on the developer's machine (§8) |
+| `Cannot find module …node` / exec format error                  | A native binary: swap for a Wasm build (§5)                                                                                                 |
+| Out of memory                                                   | Pod memory ceiling (~1 GB): a smaller project or build                                                                                      |
+
+## 8. Compile Go and Rust programs for a pod
+
+| Language | On the developer's machine                            | In the pod                                                              |
+| -------- | ----------------------------------------------------- | ----------------------------------------------------------------------- |
+| Go       | Yes: cross-compile, then ship the binary with the app | Yes: `go build`, `go test`, `go vet` and `go get` run in the pod itself |
+| Rust     | Yes: cross-compile, then ship the binary with the app | No                                                                      |
+
+Build on the developer's machine for a program the app ships. Build in the pod
+when the app's users write or change Go code, as in a playground or an agent's
+workspace.
+
+### On the developer's machine
+
+Ask before installing a toolchain. Follow the docs guide for the language,
+which has the install command, the supported machines and how to build the Go
+toolchain from source elsewhere:
+
+- Go: https://browserpod.io/docs/guides/installing-go-toolchain.md
+- Rust: https://browserpod.io/docs/guides/installing-rust-toolchain.md
+
+Use the toolchain of the same version as the app's `@leaningtech/browserpod`
+package, and rebuild the programs when that version changes.
+
+**Go** (BrowserPod 5.0 or later). With the BrowserPod toolchain first on `PATH`
+(`go version` prints `-browserpod`):
+
+```bash
+GOOS=linux GOARCH=wasm32 go build -o public/hello .
+```
+
+**Run the binary.** Serve it with the page, copy it into the pod, make it
+executable and run it by path:
+
+```js
+const response = await fetch("/hello");
+const binary = await pod.createFile("/project/hello", "binary");
+await binary.write(await response.arrayBuffer());
+await binary.close();
+
+await pod.run("chmod", ["+x", "/project/hello"], { terminal });
+await pod.run("/project/hello", [], { terminal, cwd: "/project" });
+```
+
+### Go in the pod
+
+The toolchain isn't in the base image. It comes as a disk image mounted on
+`/home` with `boot`'s `userImage` option, with `/home/go/bin` added to `PATH`.
+The BrowserCode Go playground (https://browsercode.io/go) works this way: its
+source shows the image, the environment and the commands
+(https://github.com/leaningtech/browsercode/blob/main/src/lib/go/go-project.ts).
+
+- Keep `GOTOOLCHAIN=local`: Go can't download another toolchain for a pod.
+- Modules download on a fetch network as well as with Edge.
+- The first build streams the toolchain, so it is slow: about half a minute for
+  a small program.
+
+### What Go programs can use
+
+- This is Go's Linux port, not `GOOS=js` or `wasip1`: no `wasm_exec.js`, and
+  no changes to the code for threads, files, sockets, subprocesses or signals.
+- **Pure Go only.** A package that needs cgo doesn't build; look for a pure-Go
+  replacement. If a dependency has no support for `linux/wasm32`, say so.
+- Outbound requests from the program follow the pod's network (§4). Servers
+  work on `localhost`, with a public URL through Edge.
+- Check the program's results in the pod against a native build before relying
+  on it.
 
 Issues: https://github.com/leaningtech/browserpod-meta/issues · community:
 Discord (linked from the docs).
